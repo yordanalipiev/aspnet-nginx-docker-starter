@@ -1,0 +1,33 @@
+services:
+  aspnet-app:
+    build:
+      context: ./src
+      dockerfile: Dockerfile
+    container_name: aspnet-app
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+    expose:
+      - "8080"
+
+  nginx:
+    image: nginx:alpine
+    container_name: aspnet-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
+    depends_on:
+      - aspnet-app
+
+  certbot:
+    image: certbot/certbot
+    container_name: aspnet-certbot
+    volumes:
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
